@@ -30,10 +30,21 @@ on one device.** It does not sync between devices or people, and clearing site d
 
 All persistence goes through `js/store.js`, so a backend can replace `load()` and `persist()` later.
 
-## Demo data
+## Researched data (`data/competitors.json`)
 
-Two invented records are labelled **DEMO EXAMPLE**. They use placeholder names and prices, are never counted in
-statistics, and can be deleted from *Data & backup*.
+The site ships with live research collected from the official Meta Ads Library (country = Egypt, ad category = All ads)
+on 2 December 2026:
+
+- `data/competitors.json` holds the competitor profiles, offers, ads (with Library IDs and links), 12-part ad analyses,
+  the full keyword search log, a method statement and the known limitations.
+- `data/ads/<Library ID>.jpg` holds screenshots of each recorded ad card, captured from the Ads Library.
+
+On first visit the app loads this file into the browser. When a new research version is published, new and unchanged
+records are refreshed, and records you edited locally are kept. *Data & backup → Restore published research records*
+resets them.
+
+Egyptian presence is marked **Verified** only when an ad or an independent source states an Egyptian address, city or
+venue. Egyptian dialect alone is not treated as evidence. No performance (ROAS, sales, conversions) is claimed for any ad.
 
 ## Files
 

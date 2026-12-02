@@ -23,7 +23,7 @@ CRD.views = (() => {
   };
 
   const logo = (c, size) => {
-    const src = CRD.Images.get(c.logoImageId);
+    const src = CRD.Images.get(c.logoImageId) || c.logoUrl;
     return src
       ? `<img class="avatar ${size || ''}" src="${src}" alt="${esc(c.brandName)} logo">`
       : `<span class="avatar ${size || ''} avatar-ph" aria-hidden="true">${esc(initials(c.brandName))}</span>`;
@@ -143,6 +143,8 @@ CRD.views = (() => {
     const list = sortList(filterCompetitors(S.visible(), state.filters));
     const egypt = list.filter(c => !S.isInternational(c));
     const intl = list.filter(c => S.isInternational(c));
+    const verifiedEg = egypt.filter(c => c.egyptPresence === C.EG_PHYSICAL || c.egyptPresence === C.EG_ONLINE);
+    const unverifiedEg = egypt.filter(c => !(c.egyptPresence === C.EG_PHYSICAL || c.egyptPresence === C.EG_ONLINE));
     if (!list.length) {
       return S.visible().length
         ? emptyState('No competitors match these filters', 'Try clearing a filter or searching another keyword.', '<button class="btn" data-action="clear-filters">Clear filters</button>')
@@ -150,9 +152,12 @@ CRD.views = (() => {
           '<button class="btn btn-primary" data-action="add-competitor">+ Add competitor</button><a class="btn" href="#/research">Research keywords</a><a class="btn" href="#/data">Import data</a>');
     }
     return `
-      <p class="result-count">${egypt.length} Egyptian-market record${egypt.length === 1 ? '' : 's'}${intl.length ? ` · ${intl.length} international` : ''}
-        <span class="muted">(verified Egyptian competitors are listed first)</span></p>
-      <div class="grid cards">${egypt.map(competitorCard).join('') || '<p class="muted">No Egyptian-market records match.</p>'}</div>
+      <p class="result-count">${egypt.length} Egyptian-market record${egypt.length === 1 ? '' : 's'}
+        (${verifiedEg.length} with verified Egyptian presence, ${unverifiedEg.length} unverified)${intl.length ? ` · ${intl.length} international` : ''}</p>
+      <h2 class="section-title">Verified Egyptian presence <span class="muted small">address, city or venue confirmed by an ad or an independent source</span></h2>
+      <div class="grid cards">${verifiedEg.map(competitorCard).join('') || '<p class="muted">No verified records match.</p>'}</div>
+      ${unverifiedEg.length ? `<h2 class="section-title">Egyptian presence unverified <span class="muted small">Egyptian-market advertisers whose location is not yet confirmed</span></h2>
+        <div class="grid cards">${unverifiedEg.map(competitorCard).join('')}</div>` : ''}
       ${intl.length ? `<h2 class="section-title">International inspiration <span class="muted small">Not in Egypt, so kept out of the competitor list and statistics</span></h2>
         <div class="grid cards">${intl.map(competitorCard).join('')}</div>` : ''}`;
   }
@@ -221,8 +226,9 @@ CRD.views = (() => {
   }
 
   /* ---------------- ad cards & preview ---------------- */
+  const adSrc = a => CRD.Images.get(a.imageId) || a.imageUrl || '';
   function adThumb(a, big) {
-    const src = CRD.Images.get(a.imageId);
+    const src = adSrc(a);
     return src
       ? `<img class="${big ? 'preview-img' : 'ad-img'}" src="${src}" alt="Ad screenshot${a.headline ? ': ' + esc(a.headline.slice(0, 80)) : ''}" loading="lazy">`
       : `<div class="${big ? 'preview-img' : 'ad-img'} ad-ph"><span>No screenshot uploaded</span></div>`;
@@ -242,6 +248,7 @@ CRD.views = (() => {
             <span title="Delivered in Egypt">${a.deliveryEgypt === C.DELIVERY_EG[1] ? 'EG ✓' : a.deliveryEgypt === C.DELIVERY_EG[2] ? 'Not EG' : 'EG ?'}</span>
             <span class="${n === 12 ? 'ok-text' : ''}">${n}/12 insights</span>
           </div>
+          ${link(a.adLibraryUrl, 'View in Meta Ads Library', 'ext small')}
         </div>
       </article>`;
   }
@@ -293,9 +300,9 @@ CRD.views = (() => {
     return `
       <div class="preview">
         <div class="preview-media">
-          ${CRD.Images.get(a.imageId) ? `<a href="${CRD.Images.get(a.imageId)}" target="_blank" rel="noopener" title="Open full size">${adThumb(a, true)}</a>` : adThumb(a, true)}
+          ${adSrc(a) ? `<a href="${esc(adSrc(a))}" target="_blank" rel="noopener" title="Open full size">${adThumb(a, true)}</a>` : adThumb(a, true)}
           <div class="row-gap">
-            <button class="btn btn-sm" data-action="upload-ad-image" data-cid="${esc(c.id)}" data-ad="${esc(a.id)}">${a.imageId ? 'Replace screenshot' : 'Upload screenshot'}</button>
+            <button class="btn btn-sm" data-action="upload-ad-image" data-cid="${esc(c.id)}" data-ad="${esc(a.id)}">${adSrc(a) ? 'Replace screenshot' : 'Upload screenshot'}</button>
             ${siblings.length > 1 ? `<span class="muted small">Ad ${idx + 1} of ${siblings.length}</span>
               <button class="btn btn-sm" data-action="preview-ad" data-ad="${esc(siblings[(idx - 1 + siblings.length) % siblings.length].id)}">‹ Prev</button>
               <button class="btn btn-sm" data-action="preview-ad" data-ad="${esc(siblings[(idx + 1) % siblings.length].id)}">Next ›</button>` : ''}
@@ -576,13 +583,43 @@ CRD.views = (() => {
   }
 
   /* ---------------- research ---------------- */
+  function researchLog() {
+    const info = S.publishedInfo();
+    if (!info || !Array.isArray(info.searchLog)) {
+      return `<div class="notice">No published research log is available. Every keyword link below opens the official Ads Library with
+        <strong>country = Egypt</strong> and <strong>ad category = All ads</strong>.</div>`;
+    }
+    const groups = [...new Set(info.searchLog.map(r => r.group))];
+    const s = info.summary || {};
+    return `
+      <div class="notice"><strong>Live research completed ${fmtDate(info.collectedAt)}.</strong> ${esc(info.method || '')}</div>
+      ${s.keywordsSearched ? `<section class="kpis" aria-label="Research summary">
+        <div class="kpi"><span class="kpi-label">Keywords searched</span><span class="kpi-value">${s.keywordsSearched}</span></div>
+        <div class="kpi"><span class="kpi-label">Unique advertisers reviewed</span><span class="kpi-value">${s.uniqueAdvertisers}</span></div>
+        <div class="kpi"><span class="kpi-label">Qualified Egyptian competitors</span><span class="kpi-value">${s.qualifiedCompetitors}</span></div>
+        <div class="kpi"><span class="kpi-label">Ads recorded</span><span class="kpi-value">${s.adsRecorded}</span></div>
+      </section>` : ''}
+      <section class="card" style="margin-top:16px">
+        <h2 class="card-title">Search log <span class="muted small">Meta Ads Library · country = Egypt · All ads</span></h2>
+        <div class="table-scroll"><table class="compare-table log-table">
+          <thead><tr><th>Group</th><th>Keyword</th><th>Results shown</th><th>Relevant advertisers found</th><th>Checked</th></tr></thead>
+          <tbody>${groups.map(g => info.searchLog.filter(r => r.group === g).map((r, i) => `
+            <tr>${i === 0 ? `<th scope="rowgroup" rowspan="${info.searchLog.filter(x => x.group === g).length}">${esc(g)}</th>` : ''}
+              <td><a class="ext" href="${esc(C.adLibrarySearchUrl(r.keyword))}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(r.keyword)}</a></td>
+              <td>${esc(r.results)}</td>
+              <td dir="auto">${r.relevant && r.relevant.length ? esc(r.relevant.join(', ')) : '<span class="muted">None relevant</span>'}</td>
+              <td>${fmtDate(r.checkedAt)}</td></tr>`).join('')).join('')}</tbody>
+        </table></div>
+        ${info.limitations ? `<h3 class="section-sub">Limitations</h3><ul>${info.limitations.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+      </section>`;
+  }
+
   function research() {
     const kwCount = kw => S.real().filter(c => c.searchKeyword === kw || c.ads.some(a => a.searchKeyword === kw)).length;
     const kwLink = kw => `<li><a class="kw" href="${esc(C.adLibrarySearchUrl(kw))}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(kw)}</a>
       <span class="muted small">${kwCount(kw)} record(s)</span></li>`;
     return `
-      <div class="notice"><strong>Live research status:</strong> no Meta Ads Library pages have been opened or inspected by this tool, so it holds no live research.
-        Every keyword link below opens the official Ads Library with <strong>country = Egypt</strong> and <strong>ad category = All ads</strong>.</div>
+      ${researchLog()}
       <section class="card">
         <h2 class="card-title">Research workflow for the Egyptian market</h2>
         <ol class="steps">
@@ -641,17 +678,19 @@ CRD.views = (() => {
         <section class="card">
           <h2 class="card-title">Storage</h2>
           <dl class="facts">
-            <div><dt>Research records</dt><dd>${st.total + st.international} real · ${st.demoCount} demo</dd></div>
+            <div><dt>Research records</dt><dd>${st.total + st.international} competitor record(s)</dd></div>
             <div><dt>Text data</dt><dd>${kb(S.storageBytes())} of roughly 5 MB available</dd></div>
-            <div><dt>Screenshots</dt><dd>${CRD.Images.all().length} image(s), ${kb(CRD.Images.bytes())}${CRD.Images.isAvailable() ? '' : ' <span class="badge st-rejected">IndexedDB unavailable: images will not persist</span>'}</dd></div>
+            <div><dt>Uploaded screenshots</dt><dd>${CRD.Images.all().length} image(s), ${kb(CRD.Images.bytes())}${CRD.Images.isAvailable() ? '' : ' <span class="badge st-rejected">IndexedDB unavailable: images will not persist</span>'}</dd></div>
           </dl>
         </section>
         <section class="card">
-          <h2 class="card-title">Demo examples</h2>
-          <p>Demo records are invented, labelled <span class="badge badge-demo">DEMO EXAMPLE</span>, and never counted in statistics.</p>
+          <h2 class="card-title">Published research</h2>
+          ${S.publishedInfo() ? `<p>The site ships with researched records in <code>data/competitors.json</code>
+            (version ${esc(S.publishedInfo().researchVersion)}, collected ${fmtDate(S.publishedInfo().collectedAt)}).
+            They load automatically, and your local edits are kept when the published data changes.</p>` : '<p class="muted">The published research file could not be loaded.</p>'}
           <div class="row-gap">
-            <button class="btn" data-action="remove-demo" ${st.demoCount ? '' : 'disabled'}>Delete demo examples</button>
-            <button class="btn btn-ghost" data-action="restore-demo">Restore demo examples</button>
+            <button class="btn" data-action="restore-published">Restore published research records</button>
+            ${st.demoCount ? '<button class="btn btn-ghost" data-action="remove-demo">Delete old demo examples</button>' : ''}
           </div>
           <h3 class="section-sub">Danger zone</h3>
           <button class="btn btn-danger" data-action="reset-all">Delete all research in this browser…</button>

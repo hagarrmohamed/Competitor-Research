@@ -41,7 +41,6 @@
     const navKey = page === 'competitor' ? 'competitors' : (ROUTES[page] ? page : 'dashboard');
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === navKey));
     document.getElementById('compare-count').textContent = V.state.compare.length ? V.state.compare.length : '';
-    document.getElementById('toggle-demo').checked = !!S.meta().showDemo;
     window.scrollTo(0, keepScroll ? y : 0);
   }
 
@@ -73,7 +72,6 @@
   scrim.addEventListener('click', () => setNav(false));
   document.getElementById('nav').addEventListener('click', () => setNav(false));
 
-  document.getElementById('toggle-demo').addEventListener('change', e => { S.setShowDemo(e.target.checked); rerender(); });
 
   /* ---------------- ad preview ---------------- */
   function previewAd(adId) {
@@ -212,7 +210,12 @@
       if (!(await confirm({ title: 'Delete demo examples?', confirmLabel: 'Delete demos', message: 'Only records labelled DEMO EXAMPLE are removed. Your research is not affected.' }))) return;
       const n = await S.removeDemo(); toast(`${n} demo example(s) deleted.`); rerender();
     },
-    'restore-demo': () => { const n = S.restoreDemo(); toast(n ? `${n} demo example(s) restored.` : 'Demo examples are already present.'); rerender(); },
+    'restore-published': async () => {
+      if (!(await confirm({ title: 'Restore published research?', confirmLabel: 'Restore', message: 'Published research records are reset to the version shipped with the site, replacing your local edits to those records. Records you added yourself are not affected.' }))) return;
+      const n = S.restorePublished();
+      toast(n >= 0 ? `${n} published record(s) restored.` : 'The published research file is not available.', n >= 0 ? 'ok' : 'error');
+      rerender();
+    },
     'reset-all': async () => {
       const ok = await confirm({ title: 'Delete ALL research?', danger: true, confirmLabel: 'Delete everything',
         message: 'Every competitor, ad, insight and screenshot in this browser will be permanently deleted. Export a backup first.' });
@@ -277,6 +280,7 @@
   /* ---------------- boot ---------------- */
   (async () => {
     await CRD.Images.init();
+    await S.fetchPublished();
     S.load();
     render();
     if (!CRD.Images.isAvailable()) toast('Image storage (IndexedDB) is unavailable in this browser, so screenshots will not be saved.', 'error');

@@ -45,6 +45,9 @@ CRD.Store = (() => {
     return byName ? byName.id : s;
   };
 
+  /* Static images shipped with the site (data/...) or https links. */
+  const assetPath = v => { const s = str(v, 500); return /^(data\/[\w./-]+\.(jpe?g|png|webp)|https:\/\/[^\s]+)$/i.test(s) && !s.includes('..') ? s : ''; };
+
   function url(v, field, errors) {
     const s = str(v, 2000);
     if (!s) return '';
@@ -89,6 +92,9 @@ CRD.Store = (() => {
     return {
       id: str(a.id, 80) || uid('ad'),
       imageId: str(a.imageId, 80),
+      imageUrl: assetPath(a.imageUrl),
+      advertiserName: str(a.advertiserName, 200),
+      libraryId: str(a.libraryId, 40),
       adLibraryUrl: url(a.adLibraryUrl, 'Ad Library link', errors),
       sourceUrl: url(a.sourceUrl, 'Ad source link', errors),
       headline: str(a.headline, 1000),
@@ -147,6 +153,9 @@ CRD.Store = (() => {
       dateCollected: d('dateCollected'),
       lastVerified: d('lastVerified'),
       logoImageId: str(r.logoImageId, 80),
+      logoUrl: assetPath(r.logoUrl),
+      origin: oneOf(r.origin, ['research', 'user'], 'user'),
+      researchVersion: str(r.researchVersion, 40),
       createdAt: isoTs(r.createdAt),
       updatedAt: isoTs(r.updatedAt),
       offers: (Array.isArray(r.offers) ? r.offers : []).map(o => normOffer(o, errors)),
@@ -180,15 +189,64 @@ CRD.Store = (() => {
   }
 
   /* ---------------- persistence ---------------- */
-  const blank = () => ({ schemaVersion: C.SCHEMA_VERSION, meta: { lastBackupAt: '', demoSeeded: false, showDemo: true, lastSavedAt: '' }, competitors: [] });
+  const blank = () => ({ schemaVersion: C.SCHEMA_VERSION, meta: { lastBackupAt: '', showDemo: false, lastSavedAt: '', researchVersion: '', researchSyncedAt: '', deletedResearchIds: [] }, competitors: [] });
+
+  /* Published research shipped in data/competitors.json. */
+  let published = null;
+  async function fetchPublished() {
+    try {
+      const res = await fetch('data/competitors.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      published = {
+        version: str(json.researchVersion, 40),
+        meta: json,
+        competitors: (json.competitors || []).map(c => {
+          const v = normCompetitor(Object.assign({}, c, { origin: 'research', researchVersion: json.researchVersion })).value;
+          v.isDemo = false;
+          return v;
+        })
+      };
+    } catch (e) {
+      published = null;
+      console.warn('Published research could not be loaded:', e.message);
+    }
+    return published;
+  }
+
+  /*
+   * Merge published research into local data:
+   * - new published records are added
+   * - published records the user has not edited since the last sync are refreshed
+   * - records the user edited locally are kept
+   * - the old auto-seeded demo examples are removed
+   */
+  function syncPublished() {
+    if (!published) return 0;
+    if (data.meta.researchVersion === published.version) return 0;
+    const removedIds = new Set(data.meta.deletedResearchIds || []);
+    data.competitors = data.competitors.filter(c => !(c.isDemo && /^demo-/.test(c.id)));
+    let changed = 0;
+    published.competitors.forEach(p => {
+      if (removedIds.has(p.id)) return;
+      const local = data.competitors.find(c => c.id === p.id);
+      if (!local) { data.competitors.push(p); changed++; return; }
+      const editedLocally = data.meta.researchSyncedAt && local.updatedAt > data.meta.researchSyncedAt;
+      if (!editedLocally) { data.competitors[data.competitors.indexOf(local)] = p; changed++; }
+    });
+    data.meta.researchVersion = published.version;
+    data.meta.researchSyncedAt = new Date().toISOString();
+    data.meta.showDemo = false;
+    persist();
+    return changed;
+  }
 
   function load() {
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
     if (!raw) {
       data = blank();
-      data.competitors = CRD.demoData().map(c => normCompetitor(c).value);
-      data.meta.demoSeeded = true;
+      syncPublished();
       persist();
       return;
     }
@@ -197,6 +255,7 @@ CRD.Store = (() => {
       data = blank();
       Object.assign(data.meta, parsed.meta || {});
       data.competitors = (parsed.competitors || []).map(c => normCompetitor(c).value);
+      syncPublished();
     } catch (e) {
       /* Keep the corrupt copy so nothing is silently lost. */
       try { localStorage.setItem(KEY + '.corrupt.' + Date.now(), raw); } catch (_) { /* ignore */ }
@@ -228,7 +287,7 @@ CRD.Store = (() => {
   const real = () => data.competitors.filter(c => !c.isDemo);
   const demo = () => data.competitors.filter(c => c.isDemo);
   const rank = c => (c.isDemo ? 100 : 0) + (c.egyptPresence === C.EG_OUTSIDE ? 50 : 0) +
-    ({ 'Verified': 0, 'Partially Verified': 1, 'Unverified': 2, 'Rejected': 3 }[c.verificationStatus] || 2) * 3 +
+    Math.max(0, C.STATUSES.indexOf(c.verificationStatus) === -1 ? 2 : [2, 1, 0, 3][C.STATUSES.indexOf(c.verificationStatus)]) * 3 +
     (c.egyptPresence === C.EG_PHYSICAL ? 0 : c.egyptPresence === C.EG_ONLINE ? 1 : 2);
   const isInternational = c => c.egyptPresence === C.EG_OUTSIDE || c.classification === 'International inspiration';
   const visible = () => (data.meta.showDemo ? data.competitors : real()).slice().sort((a, b) => rank(a) - rank(b));
@@ -260,6 +319,7 @@ CRD.Store = (() => {
   async function deleteCompetitor(id) {
     const c = get(id);
     if (!c) return;
+    if (c.origin === 'research') data.meta.deletedResearchIds = (data.meta.deletedResearchIds || []).concat(c.id);
     data.competitors = data.competitors.filter(x => x.id !== id);
     commit();
     await CRD.Images.remove(c.logoImageId);
@@ -332,18 +392,23 @@ CRD.Store = (() => {
     return d.length;
   }
 
-  function restoreDemo() {
-    const ids = new Set(data.competitors.map(c => c.id));
-    const add = CRD.demoData().filter(c => !ids.has(c.id)).map(c => normCompetitor(c).value);
-    data.competitors = data.competitors.concat(add);
-    data.meta.showDemo = true;
+  /* Re-adds the published research records (keeps the user's own records). */
+  function restorePublished() {
+    if (!published) return -1;
+    const ids = new Set(published.competitors.map(c => c.id));
+    data.competitors = data.competitors.filter(c => !ids.has(c.id)).concat(JSON.parse(JSON.stringify(published.competitors)));
+    data.meta.deletedResearchIds = [];
+    data.meta.researchVersion = published.version;
+    data.meta.researchSyncedAt = new Date().toISOString();
     commit();
-    return add.length;
+    return published.competitors.length;
   }
 
   async function resetAll() {
     data = blank();
-    data.meta.demoSeeded = true;
+    data.meta.researchVersion = published ? published.version : '';
+    data.meta.researchSyncedAt = new Date().toISOString();
+    data.meta.deletedResearchIds = published ? published.competitors.map(c => c.id) : [];
     await CRD.Images.clear();
     commit();
   }
@@ -492,7 +557,7 @@ CRD.Store = (() => {
   return {
     load, all, isInternational, real, demo, visible, get, findAd, stats, insightCount,
     saveCompetitor, deleteCompetitor, saveOffer, deleteOffer, saveAd, deleteAd, setPrivateNotes,
-    setShowDemo, removeDemo, restoreDemo, resetAll,
+    setShowDemo, removeDemo, restorePublished, resetAll, fetchPublished, publishedInfo: () => published && published.meta,
     exportObject, markBackup, csvCompetitors, csvOffers, csvAds, csvTemplate, importParsed,
     normInsights, meta: () => data.meta, onChange: fn => listeners.push(fn),
     storageBytes: () => { try { return (localStorage.getItem(KEY) || '').length * 2; } catch (e) { return 0; } }

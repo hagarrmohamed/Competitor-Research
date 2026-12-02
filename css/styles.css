@@ -206,7 +206,7 @@ select, input, textarea { font: inherit; color: var(--text); }
 /* ============ Ads ============ */
 .ad-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .ad-open, .thumb-btn { display: block; width: 100%; padding: 0; border: 0; background: var(--neutral-bg); cursor: zoom-in; }
-.ad-img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; background: var(--neutral-bg); }
+.ad-img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: contain; object-position: center top; background: var(--neutral-bg); }
 .ad-ph { display: grid; place-items: center; color: var(--muted); font-size: 13px; background: repeating-linear-gradient(45deg, #eef0f3 0 10px, #f5f6f8 10px 20px); }
 .ad-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .ad-comp { font-weight: 650; font-size: 14px; color: var(--text); }
