@@ -126,6 +126,54 @@ CRD.C = {
   /* Words that suggest performance claims which Ads Library data cannot prove. */
   CLAIM_WORDS: /(roas|profitab|high[- ]?convert|conversion rate|best[- ]?perform|winning ad|\bconverts\b|sales volume)/i,
 
+  /*
+   * Arabic display labels for the Business Overview, What They Offer and Advertising Insights sections.
+   * Stored values stay in English so filters, validation, import/export keep working.
+   */
+  AR: {
+    categories: {
+      'photo': 'التصوير وتصوير المنتجات', 'photo-workshop': 'ورش التصوير والإضاءة', 'editing': 'المونتاج',
+      'premiere-davinci': 'Premiere Pro وAfter Effects وDaVinci Resolve', 'content-reels': 'صناعة المحتوى والريلز',
+      'writing': 'كتابة المحتوى والـ Copywriting', 'filmmaking': 'صناعة الأفلام والتصوير السينمائي', 'studio': 'التدريب في الاستوديو والإنتاج العملي'
+    },
+    presence: {
+      'Unverified': 'غير موثّق', 'Verified: physically based in Egypt': 'موثّق: مقره الفعلي في مصر',
+      'Verified: serves Egypt online only': 'موثّق: يخدم مصر أونلاين فقط', 'Outside Egypt (international)': 'خارج مصر (دولي)'
+    },
+    industries: {
+      'Photography training': 'تدريب التصوير', 'Video editing training': 'تدريب المونتاج', 'Content creation training': 'تدريب صناعة المحتوى',
+      'Filmmaking training': 'تدريب صناعة الأفلام', 'Multi-discipline academy': 'أكاديمية متعددة التخصصات', 'Production studio': 'استوديو إنتاج',
+      'Studio rental': 'تأجير استوديو', 'Agency / services': 'وكالة / خدمات', 'Other': 'أخرى'
+    },
+    businessTypes: {
+      'Training academy': 'أكاديمية تدريب', 'Independent trainer': 'مدرب مستقل', 'Production studio': 'استوديو إنتاج', 'Studio rental': 'تأجير استوديو',
+      'Creative agency': 'وكالة إبداعية', 'Online platform': 'منصة أونلاين', 'University / institute': 'جامعة / معهد', 'Other': 'أخرى'
+    },
+    formats: {
+      'In-person': 'حضوري', 'Online live': 'أونلاين مباشر', 'Recorded / self-paced': 'مسجّل / ذاتي', 'Hybrid': 'مدمج (Hybrid)',
+      'Hands-on studio workshop': 'ورشة عملية في الاستوديو', '1:1 coaching': 'تدريب فردي 1:1', 'Bootcamp / intensive': 'Bootcamp / مكثّف'
+    },
+    offerTypes: { course: 'كورس', workshop: 'ورشة عملية', diploma: 'دبلومة / برنامج', service: 'خدمة' },
+    basis: { observed: 'حقيقة ملاحَظة', interpretation: 'تفسير', hypothesis: 'فرضية' },
+    confidence: { Low: 'منخفضة', Medium: 'متوسطة', High: 'مرتفعة' },
+    insightLabels: {
+      hook: 'الـ Hook', painPoint: 'ألم العميل (Pain Point)', audience: 'فرضية الجمهور المستهدف (Target Audience)',
+      valueProp: 'القيمة المقدَّمة (Value Proposition)', offer: 'العرض (Offer)', creative: 'استراتيجية الـ Creative',
+      cta: 'الـ CTA', strengths: 'نقاط القوة', weaknesses: 'نقاط الضعف / أسئلة مفتوحة', lesson: 'الدرس القابل للتطبيق (Actionable Insight)',
+      testIdea: 'فكرة Testing', evidence: 'الدليل ومستوى الثقة'
+    },
+    insightQuestions: {
+      hook: 'كيف يجذب الإعلان الانتباه؟', painPoint: 'ما المشكلة أو الرغبة التي يعالجها؟',
+      audience: 'من يبدو أن الرسالة تستهدفه، وما الدليل على هذا التفسير؟', valueProp: 'ما الفائدة الموعودة؟',
+      offer: 'ما الذي يجعل العرض جذابًا؟', creative: 'كيف تُستخدم المرئيات أو العروض التوضيحية أو الشهادات أو لقطات الكواليس؟',
+      cta: 'ما الإجراء الذي يُطلب من المشاهد اتخاذه؟', strengths: 'ما الذي يبدو فعّالًا استراتيجيًا في الإعلان؟',
+      weaknesses: 'ما الذي يمكن تحسينه بناءً على الـ Creative الظاهر؟', lesson: 'ما الدرس الذي يمكن لمسوّق آخر تعلّمه من هذا الإعلان؟',
+      testIdea: 'ما الـ Hook أو العرض أو الـ Creative أو الجمهور البديل الذي يمكن اختباره؟',
+      evidence: 'ما الملاحظات الظاهرة مباشرة، وما الاستنتاجات التي هي فرضيات؟'
+    },
+    t(map, v) { return (CRD.C.AR[map] && CRD.C.AR[map][v]) || v; }
+  },
+
   adLibrarySearchUrl(q) {
     return 'https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=EG&q=' +
       encodeURIComponent(q) + '&search_type=keyword_unordered&media_type=all';

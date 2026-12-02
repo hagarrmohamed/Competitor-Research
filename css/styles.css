@@ -136,11 +136,11 @@ ul.plain li + li { margin-top: 4px; }
 .chip-gap { background: var(--warn-bg); color: var(--warn); }
 
 /* Notices */
-.notice { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+.notice { background: var(--surface); border: 1px solid var(--border); border-inline-start: 4px solid var(--accent); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
 .notice ul { margin: 6px 0 0; padding-left: 20px; }
-.notice-demo { border-left-color: var(--demo); background: var(--demo-bg); }
-.notice-warn { border-left-color: #d29b00; background: var(--warn-bg); }
-.notice-error { border-left-color: var(--bad); background: var(--bad-bg); }
+.notice-demo { border-inline-start-color: var(--demo); background: var(--demo-bg); }
+.notice-warn { border-inline-start-color: #d29b00; background: var(--warn-bg); }
+.notice-error { border-inline-start-color: var(--bad); background: var(--bad-bg); }
 
 /* ============ Filters ============ */
 .filter-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 16px; box-shadow: var(--shadow); }
@@ -375,3 +375,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); margin-to
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Arabic (RTL) sections: keep lists and spacing on the correct side */
+[dir="rtl"] .notice ul, [dir="rtl"] .form-errors ul { padding-left: 0; padding-right: 20px; }
+[dir="rtl"] .bar-val { text-align: left; }
+[dir="rtl"] .insight p, [dir="rtl"] .facts dd { text-align: start; }

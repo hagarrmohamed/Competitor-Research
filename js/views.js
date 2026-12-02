@@ -254,19 +254,20 @@ CRD.views = (() => {
   }
 
   function insightBlock(a, compact) {
-    return `<div class="insights ${compact ? 'compact' : ''}">${C.INSIGHT_FIELDS.map((f, i) => {
+    const AR = C.AR;
+    return `<div class="insights ${compact ? 'compact' : ''}" dir="rtl" lang="ar">${C.INSIGHT_FIELDS.map((f, i) => {
       const x = a.insights[f.id] || {};
       const basis = C.BASIS.find(b => b.id === x.basis);
       const claim = x.text && C.CLAIM_WORDS.test(x.text);
       return `<div class="insight ${x.text ? '' : 'empty-insight'}">
-        <div class="insight-head"><span class="insight-n">${i + 1}</span><strong>${esc(f.label)}</strong>
-          ${basis ? `<span class="basis basis-${basis.id}">${esc(basis.label)}</span>` : ''}
-          ${f.id === 'evidence' && x.confidence ? `<span class="basis">Confidence: ${esc(x.confidence)}</span>` : ''}</div>
-        ${x.text ? `<p class="pre" dir="auto">${esc(x.text)}</p>` : `<p class="muted small">${esc(f.q)}</p>`}
-        ${claim ? '<p class="claim-warn">⚠ Mentions performance (ROAS, profit or conversions). The Ads Library cannot show this. Keep it only if you have external evidence.</p>' : ''}
+        <div class="insight-head"><span class="insight-n">${i + 1}</span><strong>${esc(AR.insightLabels[f.id] || f.label)}</strong>
+          ${basis ? `<span class="basis basis-${basis.id}">${esc(AR.t('basis', basis.id))}</span>` : ''}
+          ${f.id === 'evidence' && x.confidence ? `<span class="basis">مستوى الثقة: ${esc(AR.t('confidence', x.confidence))}</span>` : ''}</div>
+        ${x.text ? `<p class="pre" dir="auto">${esc(x.text)}</p>` : `<p class="muted small">${esc(AR.insightQuestions[f.id] || f.q)}</p>`}
+        ${claim ? '<p class="claim-warn">⚠ يذكر أداءً (ROAS أو أرباح أو Conversions). مكتبة الإعلانات لا تُظهر ذلك، فاحتفظ به فقط إذا كان لديك دليل خارجي.</p>' : ''}
       </div>`;
     }).join('')}
-    ${a.myConclusions ? `<div class="insight mine"><div class="insight-head"><strong>My conclusions</strong></div><p class="pre" dir="auto">${esc(a.myConclusions)}</p></div>` : ''}
+    ${a.myConclusions ? `<div class="insight mine"><div class="insight-head"><strong>استنتاجاتي (My Conclusions)</strong></div><p class="pre" dir="auto">${esc(a.myConclusions)}</p></div>` : ''}
     </div>`;
   }
 
@@ -310,7 +311,7 @@ CRD.views = (() => {
         </div>
         <div class="preview-info">
           ${adDetails(c, a)}
-          <h3 class="section-sub">Advertising insights <span class="muted small">${S.insightCount(a)}/12 filled</span></h3>
+          <h3 class="section-sub" dir="rtl" lang="ar">تحليلات الإعلان (Advertising Insights) <span class="muted small">${S.insightCount(a)}/12 حقل مكتمل</span></h3>
           ${insightBlock(a, true)}
         </div>
       </div>`;
@@ -381,11 +382,11 @@ CRD.views = (() => {
     const pat = (title, key) => `<section class="card"><h3 class="card-title">${title}</h3>${bars(tally(realAds, key), realAds.length, 'No real ads recorded yet.')}</section>`;
     return `
       ${banners()}
-      <div class="notice"><strong>How to read insights:</strong> every field is labelled <span class="basis basis-observed">Observed fact</span>,
-        <span class="basis basis-interpretation">Interpretation</span> or <span class="basis basis-hypothesis">Hypothesis</span>.
-        The Ads Library does not show results, so never record an ad as profitable, high-ROAS or converting without outside evidence.</div>
-      <h2 class="section-title">Patterns across collected ads <span class="muted small">real Egyptian-market ads only</span></h2>
-      <div class="grid three">${pat('Creative formats', 'creativeFormat')}${pat('CTAs', 'cta')}${pat('Campaign angles', 'angle')}</div>
+      <div class="notice" dir="rtl" lang="ar"><strong>كيف تقرأ التحليلات:</strong> كل حقل مُصنَّف كـ <span class="basis basis-observed">حقيقة ملاحَظة</span>
+        أو <span class="basis basis-interpretation">تفسير</span> أو <span class="basis basis-hypothesis">فرضية</span>.
+        مكتبة الإعلانات لا تُظهر النتائج، لذلك لا تسجّل أي إعلان على أنه مربح أو بـ ROAS مرتفع أو يحقق Conversions دون دليل خارجي.</div>
+      <h2 class="section-title" dir="rtl" lang="ar">الأنماط المتكررة في الإعلانات المجمّعة <span class="muted small">إعلانات حقيقية من السوق المصري فقط</span></h2>
+      <div class="grid three" dir="rtl" lang="ar">${pat('أشكال الـ Creative', 'creativeFormat')}${pat('الـ CTAs', 'cta')}${pat('زوايا الحملات (Creative Angles)', 'angle')}</div>
       <section class="filter-bar compact-bar">
         <div class="filters">
           <select data-insfilter="competitor" aria-label="Competitor">${options(comps.map(c => ({ id: c.id, label: c.brandName })), f.competitor, 'All competitors')}</select>
@@ -396,24 +397,27 @@ CRD.views = (() => {
   }
 
   /* ---------------- profile ---------------- */
+  const NR = '<span class="muted">غير مسجّل</span>';
+  const arTxt = (v, multi) => (v ? (multi ? `<div class="pre" dir="auto">${esc(v)}</div>` : `<span dir="auto">${esc(v)}</span>`) : NR);
+
   function offerRow(c, o) {
     return `
       <article class="offer">
         <header class="offer-head">
           <div><h4 dir="auto">${esc(o.name)}</h4>
-            <div class="badges">${chip(C.offerTypeLabel(o.type), 'chip-outline')}${o.category ? chip(C.categoryName(o.category), 'chip-soft') : ''}</div></div>
+            <div class="badges">${chip(C.AR.t('offerTypes', o.type), 'chip-outline')}${o.category ? chip(C.AR.t('categories', o.category), 'chip-soft') : ''}</div></div>
           <div class="row-gap">
             <button class="btn btn-sm" data-action="edit-offer" data-cid="${esc(c.id)}" data-offer="${esc(o.id)}">Edit</button>
             <button class="btn btn-sm btn-ghost-danger" data-action="delete-offer" data-cid="${esc(c.id)}" data-offer="${esc(o.id)}">Delete</button>
           </div>
         </header>
-        <dl class="facts facts-wide">
-          <div><dt>Description</dt><dd>${multiline(o.description)}</dd></div>
-          <div><dt>Practical activities / format</dt><dd>${o.format ? `<span dir="auto">${esc(o.format)}</span> ${o.formatVerified ? '<span class="badge st-verified">verified</span>' : '<span class="badge st-unverified">not verified</span>'}` : '<span class="muted">Not recorded</span>'}</dd></div>
-          <div><dt>Published price</dt><dd>${txt(o.price)}</dd></div>
-          <div><dt>Discount / special offer</dt><dd>${txt(o.discount)}</dd></div>
-          <div><dt>Registration method</dt><dd>${txt(o.registrationMethod)}</dd></div>
-          <div><dt>Source</dt><dd>${link(o.sourceUrl) || '<span class="muted">No source link</span>'}</dd></div>
+        <dl class="facts facts-wide" dir="rtl" lang="ar">
+          <div><dt>الوصف</dt><dd>${arTxt(o.description, true)}</dd></div>
+          <div><dt>الأنشطة العملية / شكل التدريب</dt><dd>${o.format ? `<span dir="auto">${esc(o.format)}</span> ${o.formatVerified ? '<span class="badge st-verified">موثّق</span>' : '<span class="badge st-unverified">غير موثّق</span>'}` : NR}</dd></div>
+          <div><dt>السعر المنشور</dt><dd>${arTxt(o.price)}</dd></div>
+          <div><dt>الخصم / العرض الخاص (Offers & Discounts)</dt><dd>${arTxt(o.discount)}</dd></div>
+          <div><dt>طريقة التسجيل</dt><dd>${arTxt(o.registrationMethod)}</dd></div>
+          <div><dt>المصدر</dt><dd>${link(o.sourceUrl) || '<span class="muted">لا يوجد رابط مصدر</span>'}</dd></div>
         </dl>
       </article>`;
   }
@@ -425,6 +429,7 @@ CRD.views = (() => {
     const training = c.offers.filter(o => o.type !== 'service');
     const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const noLink = '<span class="muted">Not recorded</span>';
+    const arNR = '<span class="muted">غير مسجّل</span>';
     const html = `
       ${c.isDemo ? '<div class="notice notice-demo"><strong>DEMO EXAMPLE.</strong> This record is invented to show the layout. It is not research and is left out of all statistics.</div>' : ''}
       ${S.isInternational(c) ? '<div class="notice"><strong>International inspiration.</strong> This business is recorded as outside Egypt, so it is kept out of the Egyptian competitor list and statistics.</div>' : ''}
@@ -443,40 +448,40 @@ CRD.views = (() => {
       </header>
 
       <nav class="subnav" aria-label="Profile sections">
-        <a href="#sec-overview" data-scroll>A. Overview</a><a href="#sec-offers" data-scroll>B. Offers (${c.offers.length})</a>
-        <a href="#sec-ads" data-scroll>C. Ads (${c.ads.length})</a><a href="#sec-insights" data-scroll>D. Insights</a>
+        <a href="#sec-overview" data-scroll>أ. نظرة عامة</a><a href="#sec-offers" data-scroll>ب. العروض (${c.offers.length})</a>
+        <a href="#sec-ads" data-scroll>C. Ads (${c.ads.length})</a><a href="#sec-insights" data-scroll>د. التحليلات</a>
         <a href="#sec-sources" data-scroll>E. Sources &amp; verification</a><a href="#sec-notes" data-scroll>F. Private notes</a>
       </nav>
 
-      <section class="card" id="sec-overview">
-        <h2 class="card-title">A. Business overview</h2>
+      <section class="card" id="sec-overview" dir="rtl" lang="ar">
+        <h2 class="card-title">أ. نظرة عامة على النشاط (Business Overview)</h2>
         <dl class="facts facts-grid">
-          ${row('Brand name', `<span dir="auto">${esc(c.brandName)}</span>`)}
-          ${row('Facebook Page', link(c.facebookUrl) || noLink)}
-          ${row('Instagram', link(c.instagramUrl) || noLink)}
-          ${row('Website', link(c.websiteUrl) || noLink)}
-          ${row('Meta Ads Library page', link(c.adLibraryUrl) || noLink)}
-          ${row('Location', cityLine(c))}
-          ${row('Egyptian market presence', presenceBadge(c.egyptPresence) + (c.egyptEvidence ? `<div class="pre small" dir="auto">${esc(c.egyptEvidence)}</div>` : ''))}
-          ${row('Business type', txt(c.businessType))}
-          ${row('Industry', txt(c.industry))}
-          ${row('Service categories', `<span class="chips">${chips(c.serviceCategories.map(C.categoryName))}</span>`)}
-          ${row('Training formats', `<span class="chips">${chips(c.trainingFormats, 'chip-soft')}</span>`)}
-          ${row('Target audience', multiline(c.targetAudience))}
+          ${row('اسم البراند', `<span dir="auto">${esc(c.brandName)}</span>`)}
+          ${row('صفحة فيسبوك', link(c.facebookUrl) || arNR)}
+          ${row('إنستجرام', link(c.instagramUrl) || arNR)}
+          ${row('الموقع الإلكتروني', link(c.websiteUrl) || arNR)}
+          ${row('صفحة Meta Ads Library', link(c.adLibraryUrl) || arNR)}
+          ${row('الموقع الجغرافي', (c.city && c.cityVerified) ? `<span dir="auto">${esc(c.city)}</span>` : `<span class="muted" dir="auto">${c.city ? esc(c.city) + ' (غير موثّقة)' : 'المدينة غير موثّقة'}</span>`)}
+          ${row('الوجود في السوق المصري', `<span class="badge ${c.egyptPresence === C.EG_PHYSICAL ? 'st-verified' : c.egyptPresence === C.EG_ONLINE ? 'st-partial' : c.egyptPresence === C.EG_OUTSIDE ? 'st-intl' : 'st-unverified'}">${esc(C.AR.t('presence', c.egyptPresence))}</span>` + (c.egyptEvidence ? `<div class="pre small" dir="auto">${esc(c.egyptEvidence)}</div>` : ''))}
+          ${row('نوع النشاط (Business Model)', c.businessType ? esc(C.AR.t('businessTypes', c.businessType)) : arNR)}
+          ${row('المجال', c.industry ? esc(C.AR.t('industries', c.industry)) : arNR)}
+          ${row('فئات الخدمات', `<span class="chips">${chips(c.serviceCategories.map(x => C.AR.t('categories', x)))}</span>`)}
+          ${row('أشكال التدريب', `<span class="chips">${chips(c.trainingFormats.map(x => C.AR.t('formats', x)), 'chip-soft')}</span>`)}
+          ${row('الجمهور المستهدف (Target Audience)', c.targetAudience ? `<div class="pre" dir="auto">${esc(c.targetAudience)}</div>` : arNR)}
         </dl>
         <dl class="facts facts-wide">
-          ${row('Research notes', multiline(c.researchNotes))}
-          ${row('Opportunities for my strategy', multiline(c.opportunities))}
+          ${row('ملاحظات البحث', c.researchNotes ? `<div class="pre" dir="auto">${esc(c.researchNotes)}</div>` : arNR)}
+          ${row('الفرص لاستراتيجيتي (Positioning)', c.opportunities ? `<div class="pre" dir="auto">${esc(c.opportunities)}</div>` : arNR)}
         </dl>
       </section>
 
       <section class="card" id="sec-offers">
-        <div class="card-title-row"><h2 class="card-title">B. What they offer</h2>
+        <div class="card-title-row"><h2 class="card-title" dir="rtl" lang="ar">ب. ماذا يقدّمون (What They Offer)</h2>
           <button class="btn btn-sm btn-primary" data-action="add-offer" data-cid="${esc(c.id)}">+ Add offer</button></div>
-        <h3 class="section-sub">Training products <span class="muted small">courses, workshops, diplomas</span></h3>
-        ${training.length ? training.map(o => offerRow(c, o)).join('') : '<p class="muted">No training products recorded.</p>'}
-        <h3 class="section-sub">Services</h3>
-        ${services.length ? services.map(o => offerRow(c, o)).join('') : '<p class="muted">No services recorded.</p>'}
+        <h3 class="section-sub" dir="rtl" lang="ar">المنتجات التدريبية <span class="muted small">كورسات، ورش، دبلومات</span></h3>
+        ${training.length ? training.map(o => offerRow(c, o)).join('') : '<p class="muted" dir="rtl">لا توجد منتجات تدريبية مسجّلة.</p>'}
+        <h3 class="section-sub" dir="rtl" lang="ar">الخدمات</h3>
+        ${services.length ? services.map(o => offerRow(c, o)).join('') : '<p class="muted" dir="rtl">لا توجد خدمات مسجّلة.</p>'}
       </section>
 
       <section class="card" id="sec-ads">
@@ -492,14 +497,15 @@ CRD.views = (() => {
           : `<p class="muted">No ads collected. Search the <a class="ext" href="${esc(C.adLibrarySearchUrl(c.brandName.replace(/\[DEMO\]/, '').trim()))}" target="_blank" rel="noopener">Meta Ads Library (Egypt, all ads)</a> for this brand.</p>`}
       </section>
 
-      <section class="card" id="sec-insights">
-        <h2 class="card-title">D. Advertising insights</h2>
+      <section class="card" id="sec-insights" dir="rtl" lang="ar">
+        <h2 class="card-title">د. تحليلات الإعلانات (Advertising Insights)</h2>
         ${c.ads.length ? c.ads.map((a, i) => `
           <details class="insight-details" ${i === 0 ? 'open' : ''}>
-            <summary><span dir="auto">Ad ${i + 1}: ${esc(a.headline || a.hook || 'Untitled')}</span><span class="muted small">${S.insightCount(a)}/12</span></summary>
-            <div class="row-gap"><button class="btn btn-sm btn-primary" data-action="edit-insights" data-cid="${esc(c.id)}" data-ad="${esc(a.id)}">Edit insights</button></div>
+            <summary><span><span>إعلان ${i + 1}: </span><bdi dir="auto">${esc(a.headline || a.hook || 'بدون عنوان')}</bdi></span><span class="muted small">${S.insightCount(a)}/12</span></summary>
+            <p class="small muted">زاوية الحملة (Creative Angle): <bdi dir="auto">${esc(a.angle || '—')}</bdi></p>
+            <div class="row-gap"><button class="btn btn-sm btn-primary" data-action="edit-insights" data-cid="${esc(c.id)}" data-ad="${esc(a.id)}">تعديل التحليلات</button></div>
             ${insightBlock(a)}
-          </details>`).join('') : '<p class="muted">Insights appear once ads are added.</p>'}
+          </details>`).join('') : '<p class="muted">تظهر التحليلات بعد إضافة الإعلانات.</p>'}
       </section>
 
       <section class="card" id="sec-sources">

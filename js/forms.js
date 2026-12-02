@@ -210,12 +210,12 @@ CRD.forms = (() => {
     const ins = v.insights;
     const insightsHtml = C.INSIGHT_FIELDS.map((f, i) => `
       <div class="insight-edit">
-        <div class="insight-edit-head"><span class="insight-n">${i + 1}</span><label for="ins-${f.id}"><strong>${esc(f.label)}</strong> <span class="muted small">${esc(f.q)}</span></label></div>
+        <div class="insight-edit-head"><span class="insight-n">${i + 1}</span><label for="ins-${f.id}"><strong>${esc(C.AR.insightLabels[f.id] || f.label)}</strong> <span class="muted small">${esc(C.AR.insightQuestions[f.id] || f.q)}</span></label></div>
         <textarea id="ins-${f.id}" name="ins_${f.id}" rows="2" dir="auto">${esc(ins[f.id].text)}</textarea>
         <div class="row-gap">
-          <select name="insb_${f.id}" aria-label="${esc(f.label)}: evidence type">${options(C.BASIS, ins[f.id].basis, 'Evidence type…')}</select>
-          ${f.id === 'evidence' ? `<select name="ins_confidence" aria-label="Confidence">${options(C.CONFIDENCE, ins.evidence.confidence, 'Confidence…')}</select>` : ''}
-          <span class="claim-warn small" data-claim="${f.id}" hidden>⚠ Performance claims (ROAS, profit, conversions) cannot be seen in the Ads Library.</span>
+          <select name="insb_${f.id}" aria-label="${esc(f.label)}: evidence type">${options(C.BASIS.map(b => ({ id: b.id, label: C.AR.basis[b.id] })), ins[f.id].basis, 'نوع الدليل…')}</select>
+          ${f.id === 'evidence' ? `<select name="ins_confidence" aria-label="Confidence">${options(C.CONFIDENCE.map(x => ({ id: x, label: C.AR.confidence[x] })), ins.evidence.confidence, 'مستوى الثقة…')}</select>` : ''}
+          <span class="claim-warn small" data-claim="${f.id}" hidden>⚠ ادعاءات الأداء (ROAS، الأرباح، Conversions) لا تظهر في مكتبة الإعلانات.</span>
         </div>
       </div>`).join('');
     const body = `
@@ -223,7 +223,7 @@ CRD.forms = (() => {
         <div class="form-errors" hidden role="alert"></div>
         <div class="tabs" role="tablist">
           <button type="button" role="tab" class="tab" data-tab="details">Ad details</button>
-          <button type="button" role="tab" class="tab" data-tab="insights">Insights (12)</button>
+          <button type="button" role="tab" class="tab" data-tab="insights">التحليلات (12)</button>
         </div>
         <div class="tab-panel" data-panel="details">
           <p class="muted small">Copy text exactly from the Ads Library. Leave fields empty if you cannot see them. Never reconstruct ad copy from memory.</p>
@@ -251,11 +251,11 @@ CRD.forms = (() => {
           </div>
           ${area('verificationNotes', 'Verification notes', v.verificationNotes, 2)}
         </div>
-        <div class="tab-panel" data-panel="insights">
-          <div class="notice small">Label every insight: <strong>Observed fact</strong> (visible in the ad), <strong>Interpretation</strong> (your reading of it) or <strong>Hypothesis</strong> (needs testing).
-            Do not describe an ad as profitable, high-ROAS or converting without outside evidence.</div>
+        <div class="tab-panel" data-panel="insights" dir="rtl" lang="ar">
+          <div class="notice small">صنِّف كل تحليل: <strong>حقيقة ملاحَظة</strong> (ظاهرة في الإعلان)، أو <strong>تفسير</strong> (قراءتك لها)، أو <strong>فرضية</strong> (تحتاج إلى Testing).
+            لا تصف أي إعلان بأنه مربح أو بـ ROAS مرتفع أو يحقق Conversions دون دليل خارجي.</div>
           ${insightsHtml}
-          ${area('myConclusions', 'My conclusions', v.myConclusions, 3, 'Your own takeaways for your strategy')}
+          ${area('myConclusions', 'استنتاجاتي (My Conclusions)', v.myConclusions, 3, 'استنتاجاتك الخاصة لاستراتيجيتك')}
         </div>
         ${datalist('dl-cta', C.CTAS)}${datalist('dl-kw2', C.allKeywords())}
       </form>`;
